@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Council Live</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ground: #08090C; --surface: #0F1115; --surface-2: #14171D;
+  --ink: #E8EAED; --ink-soft: #9BA3AF; --line: #232830;
+  --action: #F97316; --action-hover: #FB923C; --on-action: #08090C;
+  --you: #F3D9C4;
+  --scene-glow: #A855F7;
+  --font: ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink);
+  font-family: var(--font); font-size: 1rem; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  display: flex; flex-direction: column;
+}
+/* scene: one violet glow behind the header, scrim keeps the reading zone dark */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 60vh; pointer-events: none; z-index: -1;
+  background:
+    linear-gradient(to bottom, transparent 0%, var(--ground) 85%),
+    radial-gradient(ellipse 70% 90% at 50% -20%, color-mix(in srgb, var(--scene-glow) 30%, transparent), transparent 70%);
+  animation: breathe 9s ease-in-out infinite alternate;
+}
+@keyframes breathe { from { opacity: .75; } to { opacity: 1; } }
+
+header {
+  padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 1rem; border-bottom: 1px solid var(--line);
+  display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+}
+.kicker { font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+h1 { margin: 0; font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem); font-weight: 650; letter-spacing: -.01em; flex: 1 1 auto; }
+.status { font-size: .8rem; color: var(--ink-soft); display: flex; align-items: center; gap: .45rem; }
+.dot { width: .5rem; height: .5rem; border-radius: 50%; background: #34D399; box-shadow: 0 0 0 0 #34D39966; animation: ping 2s infinite; }
+.dot.off { background: #6B7280; animation: none; }
+@keyframes ping { 70% { box-shadow: 0 0 0 6px transparent; } }
+
+main { flex: 1; overflow-y: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 2rem; }
+.feed { max-width: 52rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.75rem; }
+.empty { color: var(--ink-soft); text-align: center; margin-top: 18vh; }
+
+.msg { animation: rise .5s var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.label { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: .35rem; display: flex; gap: .6rem; align-items: center; }
+.label .who { color: var(--ink); font-weight: 600; }
+.label .glyph { font-size: .6rem; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.body.clip { max-height: 22em; overflow: hidden; mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.codex .body { font-weight: 400; }
+.claude .body { color: #D7DBE0; }
+.you { text-align: right; }
+.you .label { justify-content: flex-end; }
+.you .body { color: var(--you); }
+.receipt { font-size: .75rem; color: var(--ink-soft); margin-top: .25rem; }
+.receipt.ok { color: #34D399; }
+.challenger { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.15rem; margin-left: clamp(0rem, 4vw, 2.5rem); }
+.system { text-align: center; color: var(--ink-soft); font-size: .85rem; }
+.system .body { display: inline-block; padding: .2rem .9rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+.tools { margin-top: .4rem; display: flex; gap: 1rem; }
+.link { background: none; border: 0; padding: .25rem 0; color: var(--action); font: inherit; font-family: var(--font); font-size: .85rem; cursor: pointer; }
+.link:hover { color: var(--action-hover); text-decoration: underline; }
+.ask { margin-top: .6rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+.ask input { flex: 1 1 16rem; }
+
+footer { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--ground) 88%, transparent); backdrop-filter: blur(8px); padding: .9rem clamp(1rem, 4vw, 2.5rem) 1.1rem; }
+form { max-width: 52rem; margin: 0 auto; display: flex; gap: .6rem; align-items: flex-end; }
+textarea, input {
+  flex: 1; min-width: 0; width: 100%; resize: none; background: var(--surface-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: .7rem .85rem;
+  font-family: var(--font); font-size: 1rem; line-height: 1.45;  /* longhand: 16px, no iOS zoom */
+}
+textarea:focus, input:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: transparent; }
+.btn { background: var(--action); color: var(--on-action); border: 0; border-radius: 999px; padding: .7rem 1.25rem; font-family: var(--font); font-size: .95rem; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--action-hover); }
+.btn:disabled { opacity: .5; cursor: default; }
+.hint { max-width: 52rem; margin: .45rem auto 0; font-size: .78rem; color: var(--ink-soft); }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, body::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="kicker">Council Live</span>
+  <h1 id="title"></h1>
+  <span class="status"><span class="dot" id="dot"></span><span id="state">Live</span></span>
+</header>
+<main id="scroll"><div class="feed" id="feed"><p class="empty" id="empty">Waiting for the first message…</p></div></main>
+<footer>
+  <form id="note">
+    <textarea id="text" rows="1" placeholder="Add your thoughts…" aria-label="Your note"></textarea>
+    <button class="btn" type="submit">Send note</button>
+  </form>
+  <p class="hint">Your note lands right away: if Codex or Grok is mid-answer, it restarts with it. Enter sends, Shift+Enter adds a new line.</p>
+</footer>
+<script>
+const TOKEN = "__TOKEN__", ROOM = __ROOM__, TITLE = __TITLE__;
+const NAMES = { claude: "Claude", codex: "Codex", gemini: "Gemini", grok: "Grok", you: "You", challenger: "Fresh Claude", system: "" };
+const GLYPH = { claude: "●", codex: "◆", gemini: "▲", grok: "■" };
+const $ = id => document.getElementById(id);
+$("title").textContent = TITLE; document.title = TITLE + " · Council Live";
+let after = 0, failing = 0;
+const pending = new Map();  // note key -> receipt element
+
+function post(path, body) {
+  return fetch(path, { method: "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+function render(m) {
+  $("empty")?.remove();
+  const box = el("article", "msg " + m.who);
+  if (m.who !== "system") {
+    const label = el("div", "label");
+    if (GLYPH[m.who]) label.append(el("span", "glyph", GLYPH[m.who]));
+    let name = NAMES[m.who] ?? m.who, text = m.text;
+    if (m.who === "challenger") {
+      const first = text.split("\n")[0].replace(/\*/g, "").trim().toUpperCase();
+      if (first === "TIEBREAK" || first === "CHECK") { name += " · " + (first === "TIEBREAK" ? "Tiebreak" : "Check"); text = text.slice(text.indexOf("\n") + 1).trim(); }
+    }
+    label.append(el("span", "who", name), el("span", "", "#" + (m.key + 1) + " · " + new Date(m.ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })));
+    box.append(label);
+    m = { ...m, text };
+  }
+  const body = el("div", "body");
+  // **bold** only; everything else stays plain text (no innerHTML)
+  m.text.split(/\*\*(.+?)\*\*/s).forEach((part, i) => body.append(i % 2 ? el("strong", "", part) : part));
+  box.append(body);
+  const tools = el("div", "tools");
+  if (m.who !== "system" && (m.text.split("\n").length > 18 || m.text.length > 2200)) {
+    body.classList.add("clip");
+    const more = el("button", "link", "Show all");
+    more.type = "button";
+    more.onclick = () => { const c = body.classList.toggle("clip"); more.textContent = c ? "Show all" : "Show less"; };
+    tools.append(more);
+  }
+  if (GLYPH[m.who]) {
+    const ch = el("button", "link", "Challenge this");
+    ch.type = "button";
+    ch.onclick = () => openChallenge(box, m.key, ch);
+    tools.append(ch);
+  }
+  if (tools.children.length) box.append(tools);
+  if (m.who === "you") { const r = el("div", "receipt", "Sent · Claude will read it before the next step"); box.append(r); pending.set(m.key, r); }
+  $("feed").append(box);
+}
+
+function openChallenge(box, key, btn) {
+  if (box.querySelector(".ask")) return box.querySelector(".ask input").focus();
+  const f = el("form", "ask"), inp = el("input"), go = el("button", "btn", "Ask a fresh Claude");
+  inp.placeholder = "What looks wrong? (optional)"; inp.setAttribute("aria-label", "Your concern");
+  f.append(inp, go);
+  f.onsubmit = async e => {
+    e.preventDefault(); go.disabled = true;
+    const r = await post("/challenge", { key, concern: inp.value });
+    if (r.ok) { f.remove(); btn.textContent = "Challenged"; btn.disabled = true; } else go.disabled = false;
+  };
+  box.append(f); inp.focus();
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/events?after=" + after, { cache: "no-store" });
+    const { rows, seen } = await r.json();
+    const sc = $("scroll"), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 160;
+    rows.forEach(render);
+    after += rows.length;
+    for (const [key, rc] of pending) if (key < seen) { rc.textContent = "Seen by Claude ✓"; rc.classList.add("ok"); pending.delete(key); }
+    if (rows.length && near) sc.scrollTo({ top: sc.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    failing = 0; $("dot").classList.remove("off"); $("state").textContent = "Live";
+  } catch { if (++failing > 2) { $("dot").classList.add("off"); $("state").textContent = "Room closed"; } }
+  setTimeout(poll, 1000);
+}
+
+const ta = $("text");
+ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 200) + "px"; });
+ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("note").requestSubmit(); } });
+$("note").onsubmit = async e => {
+  e.preventDefault();
+  const text = ta.value.trim(); if (!text) return;
+  const r = await post("/note", { text });
+  if (r.ok) { ta.value = ""; ta.style.height = "auto"; }
+};
+poll();
+</script>
+</body>
+</html>
